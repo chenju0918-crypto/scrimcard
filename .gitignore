@@ -1,0 +1,27 @@
+# Dependencies & build outputs
+node_modules/
+web/node_modules/
+web/dist/
+.cache/
+*.log
+
+# Sky's The Limit 2026 hackathon GRID data: proprietary, NEVER commit
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+meta/
+val/
+lol/
+val-ability-supplements/
+series.csv
+
+# Local IDE user state (keep shared .idea/runConfigurations committed)
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.DS_Store
+Thumbs.db
