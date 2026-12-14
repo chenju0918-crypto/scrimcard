@@ -4,6 +4,7 @@ web/node_modules/
 web/dist/
 .cache/
 *.log
+*.tsbuildinfo
 
 # Sky's The Limit 2026 hackathon GRID data: proprietary, NEVER commit
 stl-hackathon-2026-grid-starter/

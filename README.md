@@ -2,6 +2,10 @@
 
 **Built for Cloud9 x JetBrains: Sky's The Limit Hackathon 2026 — Category 1 (VALORANT / Game Changers)**
 
+- **Live Demo:** https://chenju0918-crypto.github.io/scrimcard/
+- **Repository:** https://github.com/chenju0918-crypto/scrimcard
+- **AI Engineering Workflow Showcase (Bonus Prize):** [AI_SHOWCASE.md](AI_SHOWCASE.md)
+
 ScrimCard turns official **GRID** professional VALORANT match telemetry and 3D ability spatial supplements into a **5-second pre-scrim tactical card** with an interactive **Leave-One-Series-Out (LOSO) robustness stress-test**.
 
 Instead of burying coaches under unverified heatmaps or opaque "threat scores," every ScrimCard answers three coaching questions immediately:
