@@ -48,6 +48,16 @@ Throughout building **ScrimCard**, we used JetBrains workspace configurations (`
 
 ---
 
+## Engineering Catch #4: Synchronizing LOSO State Across Headline Copy, Share Tables & Nested Export Validation
+
+- **What happened:** During our pre-submission cross-audit (reviewing screenshots and live DOM transitions), we caught a subtle state desynchronization bug when clicking **Drop Top Series**: the evidence strip updated dynamically (`31/107` → `24/98`, `Confirmed` → `Monitor Next Match`), while the prose description above it and the per-series `Share %` column still reflected baseline totals. Simultaneously, we noticed `validateExport.ts` only blocked top-level raw GRID keys without recursively rejecting granular round/coordinate identifiers (`roundNumber`, `gameId`, `playerId`, `worldX`, `items`, `timestamp`).
+- **How our JetBrains + AI workflow fixed it:**
+  1. In `web/src/components/DrillCard.tsx`, `App.tsx`, and `ScrimBriefModal.tsx`, we unified all rendered copy, variant pills, series breakdown shares (`Share %`), and pinned brief items around the same active LOSO state (`activeHits`, `activeRounds`, `activeVerdict`), distinguishing active filtered counts from baseline counts.
+  2. In `pipeline/validateExport.ts` and `tests/analytics.test.ts`, we expanded `FORBIDDEN_KEYS` to block nested round, game, player, inventory, and world-coordinate fields across `castVectors` and `sightlines`, and added a dedicated nested-leak regression assertion (`npm test` + `npm run verify-export`).
+- **Verified outcome:** Re-ran the 92-series streaming GRID pipeline (`91` TacticalCards, `2023.9 KB`, `0` forbidden raw fields), verified `@media print` 1-page handout rendering, and confirmed `0` console/page errors on the live GitHub Pages deployment.
+
+---
+
 ## Summary of Workflow Acceleration
 
-By pairing **JetBrains project run configurations** (`.idea/runConfigurations/`), **explicit Junie/Air guardrails** (`.junie/guidelines.md`), and **automated synthetic fixture tests** (`npm test` + `npm run verify-export`), a solo engineer went from raw `.jsonl.zst` GRID event feeds to a calibrated, license-compliant, coach-ready VALORANT tactical web application with verified Leave-One-Series-Out robustness in a single focused sprint.
+By pairing **JetBrains project run configurations** (`.idea/runConfigurations/`), **explicit Junie/Air guardrails** (`.junie/guidelines.md`), **JetBrains Air CLI (`v3.2.0`)**, and **automated synthetic fixture tests** (`npm test` + `npm run verify-export`), a solo engineer went from raw `.jsonl.zst` GRID event feeds to a calibrated, license-compliant, coach-ready VALORANT tactical web application with verified Leave-One-Series-Out robustness.

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   AbilityCastRecord,
@@ -56,6 +57,9 @@ function readCsv(filePath: string): Record<string, string>[] {
 }
 
 async function main() {
+  try {
+    os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch {}
   console.log(`Reading GRID starter data from: ${DATA_DIR}`);
   const seriesRows = readCsv(path.join(DATA_DIR, 'val', 'series.csv'));
   const gamesRows = readCsv(path.join(DATA_DIR, 'meta', 'games.csv'));
@@ -92,10 +96,10 @@ async function main() {
   const allOpRounds: OperatorRoundRecord[] = [];
   let validGamesProcessed = 0;
 
-  // Process up to 6 series concurrently
+  // Process up to 2 series concurrently to keep host CPU lightweight
   let cursor = 0;
   let completed = 0;
-  const concurrency = 6;
+  const concurrency = 2;
 
   async function worker() {
     while (cursor < seriesList.length) {

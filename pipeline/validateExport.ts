@@ -14,6 +14,15 @@ const FORBIDDEN_KEYS = new Set([
   'occurred_at',
   'grid_event_id',
   'inventory',
+  'items',
+  'loadoutValue',
+  'roundNumber',
+  'gameId',
+  'playerId',
+  'worldX',
+  'worldY',
+  'worldZ',
+  'timestamp',
 ]);
 
 export function validateDatasetAllowlist(dataset: ScrimCardDataset): { ok: boolean; errors: string[] } {
@@ -52,6 +61,9 @@ export function validateDatasetAllowlist(dataset: ScrimCardDataset): { ok: boole
     }
     if (Array.isArray(card.castVectors) && card.castVectors.length > 100) {
       errors.push(`Card ${card.id}: castVectors exceeds 100-item visualization cap`);
+    }
+    if (Array.isArray(card.sightlines) && card.sightlines.length > 40) {
+      errors.push(`Card ${card.id}: sightlines exceeds 40-item visualization cap`);
     }
   }
 

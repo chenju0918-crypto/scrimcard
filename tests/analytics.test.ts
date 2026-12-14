@@ -187,4 +187,22 @@ test('Export allowlist validator rejects raw GRID event fields', () => {
   const res = validateDatasetAllowlist(badDataset);
   assert.equal(res.ok, false);
   assert.ok(res.errors.some(e => e.includes('seriesState')));
+
+  const nestedLeakDataset = {
+    ...badDataset,
+    cards: [
+      {
+        id: 'nested-test',
+        hits: 1,
+        observableRounds: 2,
+        rate: 0.5,
+        castVectors: [{ u: 0.5, v: 0.5, aimU: 0.6, aimV: 0.6, seriesId: 's1', ability: 'Smoke', roundNumber: 3 }],
+        sightlines: [],
+      } as any,
+    ],
+  } as unknown as ScrimCardDataset;
+
+  const nestedRes = validateDatasetAllowlist(nestedLeakDataset);
+  assert.equal(nestedRes.ok, false);
+  assert.ok(nestedRes.errors.some(e => e.includes('roundNumber')));
 });

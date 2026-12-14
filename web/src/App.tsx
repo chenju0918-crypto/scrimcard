@@ -3,7 +3,7 @@ import type { CircuitId, LensType, MapKey, ScrimCardDataset, SideKey, TacticalCa
 import { CrosshairIcon, PrinterIcon } from './components/Icons';
 import { TacticalMap } from './components/TacticalMap';
 import { DrillCard } from './components/DrillCard';
-import { ScrimBriefModal } from './components/ScrimBriefModal';
+import { ScrimBriefModal, type PinnedBriefItem } from './components/ScrimBriefModal';
 
 export const App: React.FC = () => {
   const [dataset, setDataset] = useState<ScrimCardDataset | null>(null);
@@ -18,7 +18,7 @@ export const App: React.FC = () => {
 
   const [dropTopSeries, setDropTopSeries] = useState(false);
   const [showSelfOverlap, setShowSelfOverlap] = useState(true);
-  const [pinnedIds, setPinnedIds] = useState<string[]>([]);
+  const [pinnedItems, setPinnedItems] = useState<Array<{ id: string; excludeTopSeries: boolean }>>([]);
   const [briefOpen, setBriefOpen] = useState(false);
 
   useEffect(() => {
@@ -86,14 +86,19 @@ export const App: React.FC = () => {
     return matchingCards[0];
   }, [matchingCards, selectedCardId]);
 
-  const pinnedCards = useMemo(() => {
+  const pinnedBriefItems = useMemo((): PinnedBriefItem[] => {
     if (!dataset) return [];
     const byId = new Map(dataset.cards.map(c => [c.id, c]));
-    return pinnedIds.map(id => byId.get(id)).filter((c): c is TacticalCard => Boolean(c));
-  }, [dataset, pinnedIds]);
+    return pinnedItems
+      .map(item => {
+        const card = byId.get(item.id);
+        return card ? { card, excludeTopSeries: item.excludeTopSeries } : null;
+      })
+      .filter((x): x is PinnedBriefItem => Boolean(x));
+  }, [dataset, pinnedItems]);
 
-  const togglePin = (id: string) => {
-    setPinnedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  const togglePin = (id: string, excludeTop = false) => {
+    setPinnedItems(prev => (prev.some(x => x.id === id) ? prev.filter(x => x.id !== id) : [...prev, { id, excludeTopSeries: excludeTop }]));
   };
 
   if (error) {
@@ -139,7 +144,7 @@ export const App: React.FC = () => {
             onClick={() => setBriefOpen(true)}
           >
             <PrinterIcon size={15} />
-            <span>Scrim Brief ({pinnedIds.length})</span>
+            <span>Scrim Brief ({pinnedItems.length})</span>
           </button>
         </div>
       </header>
@@ -261,6 +266,7 @@ export const App: React.FC = () => {
               c.lens === 'operator'
                 ? `Operator (${c.side} full buy)`
                 : `${c.utilityCategory[0].toUpperCase() + c.utilityCategory.slice(1)} · ${c.buyTier === 'all' ? 'All Buys' : 'Full Buy'} · ${c.primaryZoneLabel}`;
+            const pillRate = dropTopSeries && c.id === activeCard.id && c.loso ? c.loso.remainingRate : c.rate;
             return (
               <button
                 key={c.id}
@@ -274,7 +280,7 @@ export const App: React.FC = () => {
                 }}
               >
                 <span>{label}</span>
-                <span className="mono">{(c.rate * 100).toFixed(0)}%</span>
+                <span className="mono">{(pillRate * 100).toFixed(0)}%</span>
               </button>
             );
           })}
@@ -297,8 +303,8 @@ export const App: React.FC = () => {
           onToggleDropTopSeries={() => setDropTopSeries(prev => !prev)}
           showSelfOverlap={showSelfOverlap}
           onToggleSelfOverlap={() => setShowSelfOverlap(prev => !prev)}
-          isPinned={pinnedIds.includes(activeCard.id)}
-          onTogglePin={() => togglePin(activeCard.id)}
+          isPinned={pinnedItems.some(p => p.id === activeCard.id)}
+          onTogglePin={() => togglePin(activeCard.id, dropTopSeries)}
         />
       </main>
 
@@ -315,7 +321,7 @@ export const App: React.FC = () => {
 
       {briefOpen && (
         <ScrimBriefModal
-          cards={pinnedCards}
+          items={pinnedBriefItems}
           onRemove={id => togglePin(id)}
           onClose={() => setBriefOpen(false)}
         />

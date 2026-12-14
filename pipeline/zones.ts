@@ -78,7 +78,7 @@ export const MAP_ZONES: Record<MapKey, TacticalZoneDef[]> = {
       superRegion: 'A',
       worldCenter: { x: 4401, y: 3294 },
       radiusWorld: 1250,
-      drillCounter: 'Rehearse A-Root anti-aggression hold for opening 15s',
+      drillCounter: 'Rehearse A-Root anti-aggression hold in pre-scrim drill',
       drillOperatorCounter: 'Pre-smoke A-Root rubble line against early Operator peek',
     },
     {
@@ -224,7 +224,7 @@ export const MAP_ZONES: Record<MapKey, TacticalZoneDef[]> = {
       superRegion: 'Mid',
       worldCenter: { x: 1950, y: -5568 },
       radiusWorld: 1200,
-      drillCounter: 'Rehearse Mid-Window counter-utility timing in opening 15s',
+      drillCounter: 'Rehearse Mid-Window counter-utility timing in pre-scrim drill',
       drillOperatorCounter: 'Avoid dry-peeking Mid Window on full-buy Operator rounds',
     },
     {

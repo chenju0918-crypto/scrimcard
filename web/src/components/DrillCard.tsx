@@ -24,6 +24,14 @@ function verdictLabel(v: VerdictStatus): string {
   return 'Insufficient Cross-Series Sample';
 }
 
+function formatAgentLabel(agent: string): string {
+  return agent ? agent[0].toUpperCase() + agent.slice(1) : 'Unknown';
+}
+
+function formatMapLabel(map: string): string {
+  return map ? map[0].toUpperCase() + map.slice(1) : map;
+}
+
 export const DrillCard: React.FC<DrillCardProps> = ({
   card,
   dropTopSeries,
@@ -38,6 +46,15 @@ export const DrillCard: React.FC<DrillCardProps> = ({
   const activeSeries = dropTopSeries && card.loso ? card.loso.remainingSeriesCount : card.seriesCount;
   const activeRate = dropTopSeries && card.loso ? card.loso.remainingRate : card.rate;
   const activeVerdict: VerdictStatus = dropTopSeries && card.loso ? card.loso.verdictAfterDrop : card.verdict;
+  const totalAuditedVisible =
+    dropTopSeries && card.loso ? Math.max(0, card.seriesBreakdown.length - 1) : card.seriesBreakdown.length;
+
+  const buyLabel = card.buyTier === 'all' ? 'all buy tiers' : 'full buy';
+  const dropSuffix = dropTopSeries && card.loso ? ` after excluding ${card.loso.droppedSeriesLabel}` : '';
+  const detailText =
+    card.lens === 'operator'
+      ? `${card.teamName} equips an Operator on ${activeHits}/${activeRounds} ${card.side} full-buy rounds (${(activeRate * 100).toFixed(1)}% map-wide${dropSuffix}); primary contact zone is ${card.primaryZoneLabel}${card.operatorStats ? ` (most frequent AWPer: ${card.operatorStats.primaryOpPlayer} on ${formatAgentLabel(card.operatorStats.primaryOpAgent)})` : ''}.`
+      : `On ${formatMapLabel(card.map)} (${card.side}, ${buyLabel}), ${card.teamName} records ${card.utilityCategory} utility in ${card.primaryZoneLabel} on ${activeHits}/${activeRounds} observable rounds (${(activeRate * 100).toFixed(1)}%${dropSuffix}). Most common cast: ${card.primaryAbilityLabel}${card.primaryPlayerLabel ? ` (${card.primaryPlayerLabel})` : ''}.`;
 
   return (
     <section className="drill-card" aria-label="Pre-Scrim Tactical Card">
@@ -57,7 +74,7 @@ export const DrillCard: React.FC<DrillCardProps> = ({
       </div>
 
       <h1 className="drill-headline">{card.headlineDrill}</h1>
-      <p className="drill-detail">{card.actionDetail}</p>
+      <p className="drill-detail">{detailText}</p>
 
       {/* Primary Observable Denominator Strip */}
       <div className="evidence-strip">
@@ -67,7 +84,8 @@ export const DrillCard: React.FC<DrillCardProps> = ({
             {activeHits} / {activeRounds} rounds ({(activeRate * 100).toFixed(1)}%)
           </span>
           <span className="evidence-sub">
-            across <strong className="mono">{activeSeries}</strong> independent series
+            active in <strong className="mono">{activeSeries}</strong> of{' '}
+            <strong className="mono">{totalAuditedVisible}</strong> audited series
             {card.excludedUnobservableRounds > 0
               ? ` · ${card.excludedUnobservableRounds} unobservable rounds excluded`
               : ''}
@@ -110,7 +128,7 @@ export const DrillCard: React.FC<DrillCardProps> = ({
               {card.loso
                 ? dropTopSeries
                   ? card.loso.explanation
-                  : `Most influential series: ${card.loso.droppedSeriesLabel}. Test if this habit survives without it.`
+                  : `Highest-contributing series: ${card.loso.droppedSeriesLabel}. Drop this match to test if the habit holds.`
                 : 'Requires at least 2 independent series to run Leave-One-Series-Out verification.'}
             </p>
           </div>
@@ -169,6 +187,7 @@ export const DrillCard: React.FC<DrillCardProps> = ({
             <tbody>
               {card.seriesBreakdown.slice(0, 7).map(s => {
                 const isDropped = dropTopSeries && card.loso?.droppedSeriesId === s.seriesId;
+                const activeShare = isDropped ? null : Math.round((s.hits / Math.max(1, activeHits)) * 100);
                 return (
                   <tr key={s.seriesId} className={isDropped ? 'row-dropped' : ''}>
                     <td className="mono">{s.date}</td>
@@ -180,7 +199,7 @@ export const DrillCard: React.FC<DrillCardProps> = ({
                       {s.hits} / {s.observableRounds}
                     </td>
                     <td className="num mono">{(s.rate * 100).toFixed(0)}%</td>
-                    <td className="num mono">{(s.shareOfHits * 100).toFixed(0)}%</td>
+                    <td className="num mono">{activeShare === null ? '—' : `${activeShare}%`}</td>
                   </tr>
                 );
               })}
