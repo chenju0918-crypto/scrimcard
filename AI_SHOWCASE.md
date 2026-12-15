@@ -58,6 +58,18 @@ Throughout building **ScrimCard**, we used JetBrains workspace configurations (`
 
 ---
 
+## Engineering Catch #5: Eliminating Duplicated Type Contracts & Sub-Pixel CSS Drift via WebStorm 2026.3.1 Inspect
+
+- **What happened:** Running JetBrains **WebStorm 2026.3.1 (`build WS-263.8311.213`)** (`inspect.bat` with `Project Default` profile) across the repository surfaced two real maintainability warnings that TypeScript's compiler (`tsc -b`) alone did not catch:
+  1. `DuplicatedCode.json` flagged 114 lines of duplicated dataset interfaces (`SeriesContribution`, `ZoneDensityBucket`, `LosoImpactResult`, `SelfScoutOverlap`, `TacticalCard`, `PipelineAuditStats`, `ScrimCardDataset`) copied between `pipeline/types.ts` (lines 98–212) and `web/src/types.ts` (lines 9–123) — creating schema-drift risk whenever pipeline fields evolve.
+  2. `CssNonIntegerLengthInPixels.json` flagged 18 fractional pixel lengths (`11.5px`–`16.5px`, `1.5px`) in `web/src/styles.css` that render inconsistently across display DPI scales.
+- **How our JetBrains + AI workflow fixed it:**
+  1. Replaced the duplicated definitions in `web/src/types.ts` with a single-source type-only re-export from `../../pipeline/types.ts`.
+  2. Normalized all fractional lengths in `web/src/styles.css` to crisp integer pixel values (`12px`–`17px`, `2px`).
+- **Verified outcome:** Re-running WebStorm `inspect.bat` (`Project Default`) eliminated both `DuplicatedCode.json` and `CssNonIntegerLengthInPixels.json` completely (`0` duplicate-code or sub-pixel warnings), followed by passing `npm test` (`4/4`), `npm run verify-export` (`91` cards, `2023.9 KB`, `0` raw GRID fields), and `npm run web:build` (`0` TypeScript errors).
+
+---
+
 ## Summary of Workflow Acceleration
 
-By pairing **JetBrains project run configurations** (`.idea/runConfigurations/`), **explicit Junie/Air guardrails** (`.junie/guidelines.md`), **JetBrains Air CLI (`v3.2.0`)**, and **automated synthetic fixture tests** (`npm test` + `npm run verify-export`), a solo engineer went from raw `.jsonl.zst` GRID event feeds to a calibrated, license-compliant, coach-ready VALORANT tactical web application with verified Leave-One-Series-Out robustness.
+By pairing **JetBrains WebStorm 2026.3.1** (shared `.idea/runConfigurations/` + automated `inspect.bat` quality gates), **explicit Junie/Air guardrails** (`.junie/guidelines.md`), **JetBrains Air CLI (`v3.2.0`)**, and **automated synthetic fixture tests** (`npm test` + `npm run verify-export`), a solo engineer went from raw `.jsonl.zst` GRID event feeds to a calibrated, license-compliant, coach-ready VALORANT tactical web application with verified Leave-One-Series-Out robustness.
