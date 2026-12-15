@@ -205,4 +205,39 @@ test('Export allowlist validator rejects raw GRID event fields', () => {
   const nestedRes = validateDatasetAllowlist(nestedLeakDataset);
   assert.equal(nestedRes.ok, false);
   assert.ok(nestedRes.errors.some(e => e.includes('roundNumber')));
+
+  const dummyVec = { u: 0.5, v: 0.5, aimU: 0.6, aimV: 0.6, seriesId: 's1', ability: 'Smoke' };
+  const dummySl = { fromU: 0.5, fromV: 0.5, toU: 0.6, toV: 0.6, seriesId: 's1', openingKill: false, playerName: 'P1' };
+  const capOkDataset = {
+    ...badDataset,
+    cards: [
+      {
+        id: 'cap-ok',
+        hits: 1,
+        observableRounds: 2,
+        rate: 0.5,
+        castVectors: Array.from({ length: 100 }, () => ({ ...dummyVec })),
+        sightlines: Array.from({ length: 40 }, () => ({ ...dummySl })),
+      } as any,
+    ],
+  } as unknown as ScrimCardDataset;
+  assert.equal(validateDatasetAllowlist(capOkDataset).ok, true);
+
+  const capFailDataset = {
+    ...badDataset,
+    cards: [
+      {
+        id: 'cap-fail',
+        hits: 1,
+        observableRounds: 2,
+        rate: 0.5,
+        castVectors: Array.from({ length: 101 }, () => ({ ...dummyVec })),
+        sightlines: Array.from({ length: 41 }, () => ({ ...dummySl })),
+      } as any,
+    ],
+  } as unknown as ScrimCardDataset;
+  const capFailRes = validateDatasetAllowlist(capFailDataset);
+  assert.equal(capFailRes.ok, false);
+  assert.ok(capFailRes.errors.some(e => e.includes('castVectors')));
+  assert.ok(capFailRes.errors.some(e => e.includes('sightlines')));
 });

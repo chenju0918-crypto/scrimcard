@@ -54,10 +54,11 @@ export const ScrimBriefModal: React.FC<ScrimBriefModalProps> = ({ items, onRemov
               const series = useLoso ? c.loso!.remainingSeriesCount : c.seriesCount;
               const rate = useLoso ? c.loso!.remainingRate : c.rate;
               const verdict = useLoso ? c.loso!.verdictAfterDrop : c.verdict;
+              const buyText = c.buyTier === 'full_buy' ? ' full-buy' : '';
               const summaryText =
                 c.lens === 'operator'
                   ? `${c.teamName} equips an Operator on ${hits}/${rounds} ${c.side} full-buy rounds (${(rate * 100).toFixed(1)}% map-wide${useLoso ? ` excluding ${c.loso!.droppedSeriesLabel}` : ''}), centered on ${c.primaryZoneLabel}.`
-                  : `${c.teamName} (${c.side}) records ${c.utilityCategory} utility in ${c.primaryZoneLabel} on ${hits}/${rounds} observable rounds (${(rate * 100).toFixed(1)}%${useLoso ? ` excluding ${c.loso!.droppedSeriesLabel}` : ''}). Most common: ${c.primaryAbilityLabel}.`;
+                  : `${c.teamName} (${c.side}) records ${c.utilityCategory} utility in ${c.primaryZoneLabel} on ${hits}/${rounds} observable${buyText} rounds (${(rate * 100).toFixed(1)}%${useLoso ? ` excluding ${c.loso!.droppedSeriesLabel}` : ''}). Most common: ${c.primaryAbilityLabel}.`;
               return (
                 <article key={c.id} className="brief-item">
                   <div className="brief-item-head">
