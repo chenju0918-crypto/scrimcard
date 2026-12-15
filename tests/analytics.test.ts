@@ -93,6 +93,9 @@ test('Observable denominator excludes unobservable utility rounds cleanly', () =
   assert.equal(placeableCard.rate, 0.75);
   assert.equal(placeableCard.verdict, 'confirmed');
   assert.equal(placeableCard.loso?.verdictAfterDrop, 'confirmed');
+  // 3 casts per series in same zone & direction collapse into 1 aggregated flow cluster per series
+  assert.ok(placeableCard.castVectors.every(v => (v.count || 0) >= 1));
+  assert.equal(placeableCard.castVectors.length, 3);
 });
 
 test('Operator profiler uses verified inventory rounds, not kill-only proxy', () => {
@@ -206,8 +209,8 @@ test('Export allowlist validator rejects raw GRID event fields', () => {
   assert.equal(nestedRes.ok, false);
   assert.ok(nestedRes.errors.some(e => e.includes('roundNumber')));
 
-  const dummyVec = { u: 0.5, v: 0.5, aimU: 0.6, aimV: 0.6, seriesId: 's1', ability: 'Smoke' };
-  const dummySl = { fromU: 0.5, fromV: 0.5, toU: 0.6, toV: 0.6, seriesId: 's1', openingKill: false, playerName: 'P1' };
+  const dummyVec = { u: 0.5, v: 0.5, aimU: 0.6, aimV: 0.6, seriesId: 's1', ability: 'Smoke', count: 1 };
+  const dummySl = { fromU: 0.5, fromV: 0.5, toU: 0.6, toV: 0.6, seriesId: 's1', openingKill: false, count: 1 };
   const capOkDataset = {
     ...badDataset,
     cards: [

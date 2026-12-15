@@ -65,6 +65,10 @@ export function computeLoso(
   };
 }
 
+function quantizeBin(val: number, step = 0.025): number {
+  return Number((Math.round(val / step) * step).toFixed(3));
+}
+
 function buildSelfOverlap(
   selfTeamName: string,
   map: MapKey,
@@ -79,7 +83,15 @@ function buildSelfOverlap(
 
   const roundKeys = new Set(selfRounds.map(r => `${r.gameId}:${r.roundNumber}`));
   const castRoundsInZone = new Set<string>();
-  const zonePoints: Array<{ u: number; v: number; weight: number }> = [];
+  const binnedPoints = new Map<string, { u: number; v: number; weight: number }>();
+  const addBinPoint = (u: number, v: number, weight: number) => {
+    const bu = quantizeBin(u, 0.025);
+    const bv = quantizeBin(v, 0.025);
+    const key = `${bu}:${bv}`;
+    const cur = binnedPoints.get(key) || { u: bu, v: bv, weight: 0 };
+    cur.weight = Number((cur.weight + weight).toFixed(2));
+    binnedPoints.set(key, cur);
+  };
 
   for (const c of casts) {
     if (c.teamName !== selfTeamName || c.map !== map || c.side !== selfSide) continue;
@@ -87,7 +99,7 @@ function buildSelfOverlap(
     if (!roundKeys.has(rk)) continue;
     if (c.zoneId === targetZoneId) {
       castRoundsInZone.add(rk);
-      if (zonePoints.length < 36) zonePoints.push({ u: c.u, v: c.v, weight: 1 });
+      addBinPoint(c.u, c.v, 1);
     }
   }
 
@@ -97,9 +109,11 @@ function buildSelfOverlap(
     const inZone = r.playerStartZones.find(p => p.zoneId === targetZoneId);
     if (inZone) {
       castRoundsInZone.add(rk);
-      if (zonePoints.length < 36) zonePoints.push({ u: inZone.u, v: inZone.v, weight: 0.7 });
+      addBinPoint(inZone.u, inZone.v, 0.7);
     }
   }
+
+  const zonePoints = [...binnedPoints.values()].sort((a, b) => b.weight - a.weight).slice(0, 36);
 
   const selfSeries = new Set(selfRounds.map(r => r.seriesId)).size;
   const selfHits = castRoundsInZone.size;
@@ -265,25 +279,47 @@ export function buildCardsForTeamMap(params: BuildCardsParams): TacticalCard[] {
     const verdict = evaluateVerdict(totalHits, observableRounds.length, activeSeriesCount);
     const loso = computeLoso(seriesBreakdown, totalHits, observableRounds.length);
 
-    // Top player casting in primary zone
+    // Top player casting in primary zone + coarse zone-direction aggregated flow vectors
     const playerCounts = new Map<string, number>();
-    const castVectors: TacticalCard['castVectors'] = [];
+    const flowBuckets = new Map<
+      string,
+      { sumU: number; sumV: number; sumAimU: number; sumAimV: number; count: number; seriesId: string; ability: string }
+    >();
     for (const c of matchingCasts) {
       if (c.zoneId === topZone.zoneId) {
         const key = `${c.playerName} (${c.agent[0].toUpperCase() + c.agent.slice(1)})`;
         playerCounts.set(key, (playerCounts.get(key) || 0) + 1);
       }
-      if (castVectors.length < 90) {
-        castVectors.push({
-          u: c.u,
-          v: c.v,
-          aimU: c.aimU,
-          aimV: c.aimV,
-          seriesId: c.seriesId,
-          ability: formatAbilityName(c.ability),
-        });
-      }
+      const octant = Math.round(Math.atan2(c.aimV - c.v, c.aimU - c.u) / (Math.PI / 4));
+      const bKey = `${c.seriesId}|${c.zoneId}|${c.ability}|${octant}`;
+      const bucket = flowBuckets.get(bKey) || {
+        sumU: 0,
+        sumV: 0,
+        sumAimU: 0,
+        sumAimV: 0,
+        count: 0,
+        seriesId: c.seriesId,
+        ability: formatAbilityName(c.ability),
+      };
+      bucket.sumU += c.u;
+      bucket.sumV += c.v;
+      bucket.sumAimU += c.aimU;
+      bucket.sumAimV += c.aimV;
+      bucket.count += 1;
+      flowBuckets.set(bKey, bucket);
     }
+    const castVectors: TacticalCard['castVectors'] = [...flowBuckets.values()]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 90)
+      .map(b => ({
+        u: quantizeBin(b.sumU / b.count, 0.02),
+        v: quantizeBin(b.sumV / b.count, 0.02),
+        aimU: quantizeBin(b.sumAimU / b.count, 0.02),
+        aimV: quantizeBin(b.sumAimV / b.count, 0.02),
+        seriesId: b.seriesId,
+        ability: b.ability,
+        count: b.count,
+      }));
     const primaryPlayerLabel = [...playerCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
     const zDef = zoneById.get(topZone.zoneId)!;
     const buyText = combo.buyTier === 'all' ? 'all buy tiers' : combo.buyTier.replace('_', ' ');
@@ -341,7 +377,10 @@ export function buildCardsForTeamMap(params: BuildCardsParams): TacticalCard[] {
     // Group Operator held rounds by firstContactZoneId (fallback to startZoneId)
     const zoneRoundSets = new Map<string, Set<string>>();
     const playerCounts = new Map<string, { player: string; agent: string; n: number }>();
-    const sightlines: TacticalCard['sightlines'] = [];
+    const sightlineBuckets = new Map<
+      string,
+      { fromU: number; fromV: number; toU: number; toV: number; seriesId: string; openingKill: boolean; count: number }
+    >();
 
     for (const o of heldRounds) {
       const zid = o.firstContactZoneId || o.startZoneId;
@@ -360,17 +399,27 @@ export function buildCardsForTeamMap(params: BuildCardsParams): TacticalCard[] {
         playerCounts.set(k, cur);
       }
       if (o.firstContactU !== null && o.firstContactV !== null && o.victimU !== null && o.victimV !== null) {
-        sightlines.push({
-          fromU: o.firstContactU,
-          fromV: o.firstContactV,
-          toU: o.victimU,
-          toV: o.victimV,
+        const fu = quantizeBin(o.firstContactU, 0.025);
+        const fv = quantizeBin(o.firstContactV, 0.025);
+        const tu = quantizeBin(o.victimU, 0.025);
+        const tv = quantizeBin(o.victimV, 0.025);
+        const sk = `${o.seriesId}|${fu}:${fv}|${tu}:${tv}|${o.gotOpeningOperatorKill ? 1 : 0}`;
+        const sb = sightlineBuckets.get(sk) || {
+          fromU: fu,
+          fromV: fv,
+          toU: tu,
+          toV: tv,
           seriesId: o.seriesId,
           openingKill: o.gotOpeningOperatorKill,
-          playerName: o.operatorPlayerName || 'Operator',
-        });
+          count: 0,
+        };
+        sb.count += 1;
+        sightlineBuckets.set(sk, sb);
       }
     }
+    const sightlines: TacticalCard['sightlines'] = [...sightlineBuckets.values()]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 40);
 
     const topOp = [...playerCounts.values()].sort((a, b) => b.n - a.n)[0];
     const zoneHeatmap: ZoneDensityBucket[] = [];

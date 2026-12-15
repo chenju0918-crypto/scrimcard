@@ -23,6 +23,7 @@ const FORBIDDEN_KEYS = new Set([
   'worldY',
   'worldZ',
   'timestamp',
+  'playerName',
 ]);
 
 export function validateDatasetAllowlist(dataset: ScrimCardDataset): { ok: boolean; errors: string[] } {

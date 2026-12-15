@@ -173,8 +173,8 @@ export interface TacticalCard {
   loso: LosoImpactResult | null;
   seriesBreakdown: SeriesContribution[];
   zoneHeatmap: ZoneDensityBucket[];
-  castVectors: Array<{ u: number; v: number; aimU: number; aimV: number; seriesId: string; ability: string }>;
-  sightlines: Array<{ fromU: number; fromV: number; toU: number; toV: number; seriesId: string; openingKill: boolean; playerName: string }>;
+  castVectors: Array<{ u: number; v: number; aimU: number; aimV: number; seriesId: string; ability: string; count?: number }>;
+  sightlines: Array<{ fromU: number; fromV: number; toU: number; toV: number; seriesId: string; openingKill: boolean; count?: number }>;
   operatorStats?: {
     fullBuyRounds: number;
     opHeldRounds: number;

@@ -194,7 +194,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
             );
           })}
 
-          {/* Cast Origin Points + 3D Aim Ray Vectors (Utility Lens) */}
+          {/* Aggregated Zone-Direction Cast Flows (Utility Lens) */}
           {card.lens === 'utility' &&
             visibleVectors.map((vec, i) => (
               <g key={i} opacity="0.82">
@@ -204,7 +204,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
                   x2={toPx(vec.aimU)}
                   y2={toPx(vec.aimV)}
                   stroke="#60A5FA"
-                  strokeWidth="1.4"
+                  strokeWidth={Math.min(2.6, 1.3 + ((vec.count || 1) - 1) * 0.25)}
                   markerEnd="url(#aimArrow)"
                 />
                 <circle cx={toPx(vec.u)} cy={toPx(vec.v)} r="3.2" fill="#E0F2FE" stroke="#1D4ED8" strokeWidth="1" />
@@ -287,7 +287,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
           <>
             <span className="legend-item">
               <span className="dot dot-primary" />
-              Cast Origin &amp; Aim Vector ({visibleVectors.length} casts shown)
+              Zone-Direction Flows ({visibleVectors.length} aggregated clusters)
             </span>
             <span className="legend-item">
               <span className="dot dot-zone" />
@@ -302,7 +302,7 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
             </span>
             <span className="legend-item">
               <span className="dot dot-warn" />
-              Mid-Round Operator Contact ({visibleSightlines.length} sightlines)
+              Mid-Round Operator Sightline ({visibleSightlines.length} aggregated)
             </span>
           </>
         )}
